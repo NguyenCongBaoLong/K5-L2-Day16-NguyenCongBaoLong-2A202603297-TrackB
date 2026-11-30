@@ -135,10 +135,14 @@ Kết quả ví dụ: precision@2 của đối chứng là **1/2 (50%)** và c�
 
 ### Demo và đóng góp
 
-- **Phân công và đóng góp của từng thành viên (`group_id = 2A202603297` · Nhóm Tâm Anh):**
-  - **Đạt (Người 1 – Quản trị Dữ liệu & Mô hình Đối chứng):** Viết `src/01_download_pool.py` lọc kho 500 ảnh giao thông đô thị `CC-BY 2.0` từ COCO 2017 (`seed = 42`), kiểm tra bản quyền và mã băm SHA-256 trong `data_manifest.csv`, chạy `src/02_run_baseline.py` xuất `src/outputs/baseline_top10.csv` và đóng gói `requirements.txt` + Mục 2 báo cáo.
-  - **Bảo Long (Người 2 – Nhóm trưởng, Giao thức & Mô hình CLIP):** Thiết kế giao thức trong `submission.json`, xây dựng notebook thực nghiệm `notebooks/trackB_experiment.ipynb` và `src/03_run_proposed.py` (`openai/clip-vit-base-patch32`) xuất `src/outputs/proposed_top10.csv`, biên soạn Mục 1 & Mục 3 báo cáo.
-  - **Bình (Người 3 – Kiểm chứng thủ công, Đánh giá & Phân tích lỗi):** Kiểm chứng thủ công từng ảnh Top-10 của hai phương pháp theo `verification_rule`, hoàn thiện `evidence/selected.csv`, viết và chạy `src/04_eval_metrics.py` kiểm tra hợp lệ 100% & tính `Precision@10`, trích xuất ảnh minh chứng vào `assets/` và biên soạn Mục 4, Mục 5 & Mục 6 báo cáo.
-- **Kịch bản Demo trực tiếp:**
-  1. Chạy `python src/04_eval_metrics.py` (hoặc Ô 5 & Ô 7 trong `notebooks/trackB_experiment.ipynb`) để tái tạo bảng xếp hạng Top-10 và xác nhận toàn bộ điều kiện hợp lệ CSV/JSON trong 2 giây.
-  2. Đối chiếu trực quan ca đúng `assets/tp_img-0110_proposed_rank1.jpg` (rank 1 của CLIP) và `assets/tp_img-0325_baseline_rank1.jpg` với hai ca sai điển hình `assets/fp_img-0064_pedestrian_sign.jpg` (biển báo người qua đường đánh lừa cả YOLO và CLIP) và `assets/fp_img-0379_empty_crosswalk.jpg` (vạch qua đường ban đêm không có người).
+- **Bảng phân công và đóng góp thực tế – Nhóm Tam Anh (`group_id = NhomTamAnh`):**
+
+| Thành viên | MSV | Đóng góp thực tế | Minh chứng |
+| --- | --- | --- | --- |
+| Nguyễn Công Bảo Long (trưởng nhóm) | 2A202603297 | Kế hoạch, phân công, điều phối milestone; thiết kế giao thức `submission.json`; xây dựng `src/03_run_proposed.py` và `notebooks/trackB_experiment.ipynb` chạy truy xuất ngữ nghĩa `openai/clip-vit-base-patch32` xuất Top-10 `proposed`; biên soạn mục *Vấn đề và nghiên cứu* & *Cài đặt và chạy lại*; duyệt và merge các nhánh | `submission.json`, `src/03_run_proposed.py`, `src/outputs/proposed_top10.csv`, `notebooks/trackB_experiment.ipynb`, commit `ac46849`, `eed66d8`, `271d5ff` |
+| Nguyễn Tiến Đạt | 2A202603289 | `src/01_download_pool.py`: lọc kho 500 ảnh giao thông đô thị `CC-BY 2.0` từ COCO 2017 (`seed = 42`), kiểm tra quyền sử dụng và sinh `data_manifest.csv` 500 dòng kèm SHA-256; `src/02_run_baseline.py` chạy YOLOv8n + độ tối ảnh xuất Top-10 `baseline`; chốt `requirements.txt` và mục *Dữ liệu và quyền sử dụng* | `src/01_download_pool.py`, `data_manifest.csv`, `src/02_run_baseline.py`, `src/outputs/baseline_top10.csv`, `requirements.txt`, commit `5f3830c`, `b6c5511` |
+| Bùi Quốc Bình | 2A202603260 | Kiểm chứng thủ công 20 mẫu Top-10 (`baseline` & `proposed`) theo `verification_rule` và khóa `evidence/selected.csv`; `src/04_eval_metrics.py` kiểm tra hợp lệ sau khóa (quyền, `role=pool`, nhất quán nhãn) & tính `Precision@10`; chọn ảnh minh họa vào `assets/`, phân tích lỗi và ráp báo cáo `README.md` | `evidence/selected.csv`, `src/04_eval_metrics.py`, `assets/*.jpg`, `README.md`, commit `2b35040` |
+
+- **Bước đã Demo & Giải thích ca sai:**
+  1. **Bước Demo chạy lại trực tiếp:** Chạy `python src/04_eval_metrics.py` (hoặc Ô 5 & Ô 7 trong `notebooks/trackB_experiment.ipynb` với hàm `search_clip(QUERY_EN, top_k=10)`) để tái tạo bảng xếp hạng Top-10 của CLIP và xác nhận toàn bộ quy tắc hợp lệ CSV/JSON trong 2 giây.
+  2. **Giải thích trực quan ca sai:** Đối chiếu ca đúng `assets/tp_img-0110_proposed_rank1.jpg` (rank 1 của CLIP) với ca dương tính giả `assets/fp_img-0064_pedestrian_sign.jpg` (rank 4 CLIP, rank 6 Baseline) — ảnh chụp phố ban đêm có biển báo giao thông màu vàng in hình bóng 2 người bước trên vạch kẻ khiến cả bộ phát hiện YOLOv8n lẫn biểu diễn ngữ nghĩa của CLIP nhận nhầm biểu tượng đồ họa trên biển báo thành người đi bộ thật dưới lòng đường, kèm ca `assets/fp_img-0379_empty_crosswalk.jpg` (vạch qua đường ban đêm trống không có người).
