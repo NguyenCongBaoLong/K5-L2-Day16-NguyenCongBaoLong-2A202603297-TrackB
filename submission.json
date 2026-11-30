@@ -1,0 +1,22 @@
+{
+  "schema": "day16-codex-v1",
+  "group_id": "NhomTamAnh",
+  "track": "B",
+  "status": "draft",
+  "protocol": {
+    "pool": "coco-val2017-ccby-500-v1",
+    "evaluation_unit": "image",
+    "baseline": {
+      "name": "Lọc độ tối ảnh kết hợp YOLOv8n phát hiện người",
+      "seed": null
+    },
+    "proposed": {
+      "name": "Tìm kiếm ngữ nghĩa theo mô tả bằng OpenAI CLIP (ViT-B/32)",
+      "seed": null
+    },
+    "split_rule": "Chốt cố định kho ảnh pool (500 ảnh giấy phép CC-BY 2.0 từ COCO val2017) trước khi chạy cả hai phương pháp tìm kiếm.",
+    "verification_rule": "Xem thủ công từng ảnh: verified=true nếu ảnh chụp ngoài trời buổi tối/ban đêm (bầu trời tối, đèn đường hoặc đèn xe bật sáng), nhìn rõ vạch sơn qua đường và có ít nhất 1 người đang đứng hoặc bước trực tiếp trên vùng vạch kẻ; ngược lại verified=false.",
+    "k": 10,
+    "scenario": "Người đi bộ đứng hoặc bước trên vạch kẻ qua đường vào ban đêm."
+  }
+}

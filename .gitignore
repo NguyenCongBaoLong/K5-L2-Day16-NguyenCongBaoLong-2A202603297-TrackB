@@ -1,0 +1,28 @@
+# Kho ảnh thô dung lượng lớn (chỉ lưu ảnh minh họa có share_allowed=yes vào assets/)
+pool_images/
+raw_coco/
+*.zip
+*.tar.gz
+
+# Model weights tải tự động
+*.pt
+*.pth
+*.onnx
+
+# File nháp trung gian khi chưa chấm thủ công
+evidence/draft_*.csv
+
+# File kế hoạch nội bộ của nhóm
+phan_cong_nhom.html
+
+# Môi trường Python & IDE
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
