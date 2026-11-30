@@ -82,24 +82,63 @@ Kết quả ví dụ: precision@2 của đối chứng là **1/2 (50%)** và c�
 
 ### Vấn đề và nghiên cứu
 
-[Nêu phạm vi, giả thuyết, ít nhất một tài liệu kỹ thuật đáng tin cậy đã đọc và lý do chọn phương pháp.]
+- **Phạm vi bài toán:** Truy xuất tình huống giao thông hiếm từ mô tả ngôn ngữ tự nhiên trên kho ảnh tĩnh đô thị (`evaluation_unit = "image"`, quy mô `pool = 500` ảnh, đánh giá tại `K = 10`). Tình huống mục tiêu là *"Người đi bộ đứng hoặc bước trên vạch kẻ qua đường vào ban đêm"* — một kịch bản quan trọng nhưng chiếm tỷ lệ nhỏ trong dữ liệu giám sát giao thông và xe tự hành, đòi hỏi mô hình hiểu đồng thời **điều kiện chiếu sáng (ban đêm)**, **đối tượng (người đi bộ)** và **quan hệ không gian với hạ tầng giao thông (trên vạch sơn trắng qua đường)**.
+- **Giả thuyết thực nghiệm:** Phương pháp đối chứng (`baseline`) chỉ kết hợp đặc trưng độ tối toàn cục của ảnh với bộ phát hiện đối tượng đơn lớp (`person` từ YOLOv8n) sẽ dễ xếp hạng nhầm các ảnh đường phố ban đêm có người đứng trên vỉa hè hoặc lòng đường không có vạch kẻ. Ngược lại, phương pháp đề xuất (`proposed`) sử dụng mô hình ngôn ngữ – thị giác **CLIP** ánh xạ ảnh và câu mô tả vào cùng không gian biểu diễn ngữ nghĩa sẽ nhận diện được tổ hợp *"nighttime + pedestrian + painted crosswalk"*, từ đó cải thiện rõ rệt chỉ số **Precision@10** trên cùng kho ứng viên.
+- **Tài liệu kỹ thuật tham khảo & Lý do chọn phương pháp:**
+  1. Radford, A. et al. (2021), *"Learning Transferable Visual Models From Natural Language Supervision"*, Proceedings of the 38th International Conference on Machine Learning (ICML 2021), PMLR 139:8748–8763 (`https://arxiv.org/abs/2103.00020`). Bài báo chứng minh khả năng truy xuất zero-shot đa phương thức mạnh mẽ của kiến trúc Contrastive Language–Image Pre-training mà không cần gán nhãn huấn luyện lại cho từng tình huống hiếm mới.
+  2. Jocher, G., Chaurasia, A., & Qiu, J. (2023), *"Ultralytics YOLOv8"* (`https://docs.ultralytics.com/`), được dùng làm thành phần phát hiện người kết hợp độ sáng ảnh cho phương pháp `baseline`.
+  - Nhóm chọn biến thể `openai/clip-vit-base-patch32` vì tốc độ suy luận nhanh (mã hóa 500 ảnh chỉ mất vài giây), hoàn toàn tất định (`seed = null`) và phù hợp để truy vấn trực tiếp câu mô tả tổ hợp nhiều điều kiện.
 
 ### Dữ liệu và quyền sử dụng
 
-[Nêu lý do chọn dữ liệu, cách chia tập, số mẫu hoặc số cảnh và những giới hạn. Ghi quyền của dữ liệu, nhãn và mô hình nếu dùng. Nếu tự thu dữ liệu, mô tả cách xin đồng ý, bảo vệ người tham gia và giới hạn quyền xem. Ghi rõ nguồn nếu dùng dữ liệu diễn cảnh hoặc mô phỏng.]
+- **Nguồn dữ liệu & Lý do chọn:** Nhóm sử dụng tập ảnh **MS COCO 2017** (`train2017` và `val2017`) được lọc riêng các ảnh mang giấy phép mở **Creative Commons Attribution 2.0 (`CC-BY 2.0`, `license_id = 4`)**. Toàn bộ 500 mẫu đều có nguồn gốc URL công khai, cho phép sử dụng học thuật và chia sẻ lại (`rights_status = "allowed"`, `share_allowed = "yes"`).
+- **Cách xây dựng kho ứng viên (`role = "pool"`) & Chia tập (`src/01_download_pool.py`):**
+  - Kho cố định `pool = "coco-2017-urban-ccby-500-v1"` gồm đúng **500 ảnh** (tương ứng **500 nhóm cảnh `group_id` độc lập** dạng `coco-scene-<source_item_id>`), được lọc khách quan theo danh mục hạ tầng giao thông ngoài trời (350 ảnh nút giao có đèn tín hiệu giao thông `traffic light` + 150 ảnh đường phố có biển báo/phương tiện cơ giới) và xáo trộn thứ tự với `seed = 42` trước khi chạy cả hai phương pháp tìm kiếm.
+  - **Không rò rỉ nhãn (Zero Label Leakage):** Quá trình tạo kho hoàn toàn không dùng caption hay lọc trước theo độ sáng. File `data_manifest.csv` lưu đủ 16 cột chuẩn cùng mã băm SHA-256 (`checksum`) cho từng tệp ảnh.
+- **Quyền của mô hình sử dụng:**
+  - `openai/clip-vit-base-patch32`: Giấy phép **MIT License** (OpenAI).
+  - `yolov8n.pt` (Ultralytics): Giấy phép **AGPL-3.0** (sử dụng phục vụ nghiên cứu học thuật trong bài Lab).
 
 ### Cài đặt và chạy lại
 
-[Ghi phiên bản thư viện, lệnh hoặc thứ tự ô notebook, cấu hình và một bước có thể chạy lại khi demo.]
+- **Môi trường & Phiên bản thư viện** (trích xuất từ Ô 1 của `notebooks/trackB_experiment.ipynb`):
+  - Python: `3.12.10`, PyTorch: `2.5.1+cpu`, Transformers: `4.49.0`, Ultralytics (YOLOv8): `8.4.222`, Pillow: `13.0.0`, Pandas: `3.1.1`.
+  - Cài đặt nhanh toàn bộ phụ thuộc: `pip install -r requirements.txt`.
+- **Cấu hình thực nghiệm:** Đọc trực tiếp từ `submission.json` (`pool = "coco-2017-urban-ccby-500-v1"`, `k = 10`, cả `baseline` và `proposed` đều chạy tất định với `seed = null`, `batch_size = 32`).
+- **Lệnh chạy lại toàn bộ pipeline bằng script (`src/`) hoặc `notebooks/trackB_experiment.ipynb`:**
+  1. `python src/01_download_pool.py`: *(Chỉ chạy khi khởi tạo kho)* Tải 500 ảnh CC-BY 2.0 từ COCO 2017 vào `pool_images/` và sinh `data_manifest.csv`.
+  2. `python src/02_run_baseline.py`: Chạy phương pháp đối chứng (`night_score * max_person_conf` từ `yolov8n.pt`) xuất `src/outputs/baseline_top10.csv`.
+  3. `python src/03_run_proposed.py`: Mã hóa kho 500 ảnh bằng `openai/clip-vit-base-patch32` và truy vấn câu mô tả tiếng Anh xuất `src/outputs/proposed_top10.csv`.
+  4. `python src/04_eval_metrics.py`: Kiểm tra tự động 4 điều kiện hợp lệ của `evidence/selected.csv` đối chiếu với `data_manifest.csv` và in bảng `Precision@10` cùng số nhóm cảnh `group_id`.
+- **Bước chạy lại trực tiếp khi Demo (< 2 giây):** Trong `notebooks/trackB_experiment.ipynb` (sau khi nạp embedding ở Ô 5), gọi trực tiếp `display(search_clip(QUERY_EN, top_k=10))` hoặc chạy `python src/04_eval_metrics.py` để tái tạo và kiểm chứng kết quả ngay trên lớp.
 
 ### Đối chứng và kết quả
 
-[Nêu đối chứng, điều kiện so sánh, bảng kết quả, đơn vị đếm và đường dẫn tới bằng chứng. Ghi tử số và mẫu số với các tỷ lệ.]
+- **Phương pháp đối chứng (`baseline`):** Tính điểm độ tối toàn cục của ảnh `night_score = 1 - (mean_grayscale / 255)` nhân với độ tự tin phát hiện lớp `person` cao nhất từ mô hình `yolov8n.pt` (`score = night_score * max_person_conf`).
+- **Phương pháp đề xuất (`proposed`):** Mã hóa ngữ nghĩa 500 ảnh bằng `openai/clip-vit-base-patch32` và xếp hạng theo Cosine Similarity với câu truy vấn tiếng Anh: `"a nighttime street photo of a pedestrian standing or walking directly on a white painted crosswalk"`.
+- **Điều kiện so sánh công bằng:** Cả hai phương pháp đều chạy tất định (`seed = null`) trên cùng kho cố định `pool = "coco-2017-urban-ccby-500-v1"` (500 ảnh, 500 `group_id` độc lập), lấy đúng `K = 10` kết quả đầu (`evaluation_unit = "image"`) và kiểm chứng thủ công theo cùng quy tắc `verification_rule`. Hai mẫu xuất hiện ở cả hai danh sách (`img-0064` và `img-0128`) đều mang nhãn xác minh nhất quán (`verified = false`).
+- **Bảng kết quả thực nghiệm (đường dẫn bằng chứng: `evidence/selected.csv`, chi tiết điểm số tại `src/outputs/baseline_top10.csv` và `src/outputs/proposed_top10.csv`):**
+
+| Phương pháp (`method`) | Số kết quả đúng / `K` (Tử số / Mẫu số) | `Precision@10` | Số nhóm cảnh độc lập (`group_id`) | Mẫu đúng (`verified = true`) | Mẫu sai tiêu biểu (`verified = false`) |
+| --- | --- | --- | --- | --- | --- |
+| **`baseline`** (Night Score $\times$ YOLOv8n Person) | **1 / 10** | **10.0%** | 10 / 10 | `img-0325` (rank 1) | `img-0076` (rank 2, bãi đỗ xe ban ngày), `img-0128` (rank 3, đứng lề đường), `img-0064` (rank 6, biển báo) |
+| **`proposed`** (OpenAI CLIP ViT-B/32) | **2 / 10** | **20.0%** | 10 / 10 | `img-0110` (rank 1), `img-0489` (rank 3) | `img-0387` (rank 2, biển STOP đêm), `img-0064` (rank 4, biển báo người qua đường), `img-0379` (rank 5, vạch kẻ trống) |
 
 ### Phân tích lỗi và bước tiếp theo
 
-[Mô tả ít nhất một ca sai hoặc một giới hạn của phương pháp. Nêu cách xử lý hoặc cách kiểm chứng tiếp.]
+- **Phân tích các ca dương tính giả (False Positives) điển hình:**
+  1. **Ca sai chung của cả hai phương pháp – Nhầm biểu tượng đồ họa trên biển báo với người thật (`sample_id = img-0064`, xếp hạng 6 ở `baseline` với `score = 0.6338` và hạng 4 ở `proposed` với `score = 0.3031`, xem `assets/fp_img-0064_pedestrian_sign.jpg`):** Ảnh chụp góc phố Baxter St ban đêm có biển báo giao thông màu vàng in **hình bóng 2 người đi bộ đang bước trên vạch kẻ đường**. Cả bộ phát hiện YOLOv8n (bắt nhầm hình người vẽ trên biển báo với `person_conf` cao) lẫn mô hình CLIP (khớp ngữ nghĩa tổ hợp *"nighttime street + pedestrian + crosswalk sign"*) đều xếp mẫu này vào Top-10 dù dưới lòng đường không có người đi bộ thật (`verified = false`).
+  2. **Ca sai do bối cảnh hạ tầng lấn át khi vắng đối tượng (`sample_id = img-0379`, rank 5 của `proposed`, `score = 0.3015`, xem `assets/fp_img-0379_empty_crosswalk.jpg`, và `img-0255`, rank 6, `score = 0.2980`):** Cả hai ảnh chụp giao lộ buổi tối/ban đêm có đèn tín hiệu giao thông và vạch sơn qua đường rất rõ nhưng **không có người đi bộ**. Vector văn bản của CLIP bị chi phối mạnh bởi cụm từ bối cảnh (`"nighttime street photo"` + `"white painted crosswalk"`), dẫn tới điểm tương đồng cao cho các giao lộ trống.
+- **Bước tiếp theo để cải tiến (Two-stage Spatial & Contrastive Reranking):**
+  - **Bước 1 (Spatial Object-Infrastructure Gating):** Kết hợp hộp giới hạn `person` của YOLOv8 với vùng nửa dưới ảnh (lòng đường) để loại bỏ các biển báo treo trên cao (như `img-0064`) và các giao lộ trống không có người (như `img-0387`, `img-0379`, `img-0255`, `img-0490`).
+  - **Bước 2 (Contrastive Prompting):** Trừ điểm tương đồng với câu truy vấn phủ định (`score = sim(pos_prompt) - 0.5 * sim("an empty street intersection or traffic sign at night without real pedestrians")`) để tăng độ phân biệt giữa người thật đang qua đường và biển báo giao thông.
 
 ### Demo và đóng góp
 
-[Ghi mỗi thành viên làm gì, bước đã demo và lời giải thích một ca sai. Nếu có thử thách bổ sung, dẫn tới phần minh chứng.]
+- **Phân công và đóng góp của từng thành viên (`group_id = 2A202603297` · Nhóm Tâm Anh):**
+  - **Đạt (Người 1 – Quản trị Dữ liệu & Mô hình Đối chứng):** Viết `src/01_download_pool.py` lọc kho 500 ảnh giao thông đô thị `CC-BY 2.0` từ COCO 2017 (`seed = 42`), kiểm tra bản quyền và mã băm SHA-256 trong `data_manifest.csv`, chạy `src/02_run_baseline.py` xuất `src/outputs/baseline_top10.csv` và đóng gói `requirements.txt` + Mục 2 báo cáo.
+  - **Bảo Long (Người 2 – Nhóm trưởng, Giao thức & Mô hình CLIP):** Thiết kế giao thức trong `submission.json`, xây dựng notebook thực nghiệm `notebooks/trackB_experiment.ipynb` và `src/03_run_proposed.py` (`openai/clip-vit-base-patch32`) xuất `src/outputs/proposed_top10.csv`, biên soạn Mục 1 & Mục 3 báo cáo.
+  - **Bình (Người 3 – Kiểm chứng thủ công, Đánh giá & Phân tích lỗi):** Kiểm chứng thủ công từng ảnh Top-10 của hai phương pháp theo `verification_rule`, hoàn thiện `evidence/selected.csv`, viết và chạy `src/04_eval_metrics.py` kiểm tra hợp lệ 100% & tính `Precision@10`, trích xuất ảnh minh chứng vào `assets/` và biên soạn Mục 4, Mục 5 & Mục 6 báo cáo.
+- **Kịch bản Demo trực tiếp:**
+  1. Chạy `python src/04_eval_metrics.py` (hoặc Ô 5 & Ô 7 trong `notebooks/trackB_experiment.ipynb`) để tái tạo bảng xếp hạng Top-10 và xác nhận toàn bộ điều kiện hợp lệ CSV/JSON trong 2 giây.
+  2. Đối chiếu trực quan ca đúng `assets/tp_img-0110_proposed_rank1.jpg` (rank 1 của CLIP) và `assets/tp_img-0325_baseline_rank1.jpg` với hai ca sai điển hình `assets/fp_img-0064_pedestrian_sign.jpg` (biển báo người qua đường đánh lừa cả YOLO và CLIP) và `assets/fp_img-0379_empty_crosswalk.jpg` (vạch qua đường ban đêm không có người).
