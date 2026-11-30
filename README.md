@@ -135,7 +135,7 @@ Kết quả ví dụ: precision@2 của đối chứng là **1/2 (50%)** và c�
 
 ### Demo và đóng góp
 
-- **Bảng phân công và đóng góp thực tế – Nhóm Tam Anh (`group_id = NhomTamAnh`):**
+- **Bảng phân công và đóng góp thực tế – Nhóm Tam Anh (`group_id = 2A202603297`):**
 
 | Thành viên | MSV | Đóng góp thực tế | Minh chứng |
 | --- | --- | --- | --- |
